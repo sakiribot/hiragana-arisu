@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ฝึกฮิรางานะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6ec;
+    --card-bg: #fff;
+    --gold: #f5c842;
+    --gold-dark: #e6a800;
+    --correct: #4caf7d;
+    --wrong: #f05252;
+    --text: #2d2d2d;
+    --muted: #999;
+    --border: #e8dcc8;
+    --shadow: 0 4px 18px rgba(200,160,60,0.12);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+    padding: 0 0 60px;
+  }
+  header {
+    background: linear-gradient(135deg, #f5c842 0%, #ffdf70 60%, #ffe49a 100%);
+    text-align: center;
+    padding: 32px 16px 24px;
+    box-shadow: 0 4px 20px rgba(200,160,60,0.18);
+  }
+  header h1 {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #5a3e00;
+    letter-spacing: 0.05em;
+  }
+  header p {
+    font-size: 1rem;
+    color: #7a5800;
+    margin-top: 6px;
+  }
+
+  /* Score bar */
+  .score-bar {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    padding: 18px 16px 10px;
+    font-size: 1rem;
+    color: #5a4000;
+  }
+  .score-bar span { font-weight: 700; font-size: 1.15rem; }
+  .score-correct { color: var(--correct); }
+  .score-wrong { color: var(--wrong); }
+
+  /* Mode selector */
+  .mode-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 auto 20px;
+    padding: 0 16px;
+    flex-wrap: wrap;
+  }
+  .mode-btn {
+    border: 2px solid var(--gold);
+    background: #fff;
+    color: #7a5800;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 7px 18px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .mode-btn.active, .mode-btn:hover {
+    background: var(--gold);
+    color: #5a3e00;
+  }
+  .reset-btn {
+    border-color: #f0c0c0 !important;
+    color: #c0392b !important;
+  }
+  .reset-btn:hover {
+    background: #fff0f0 !important;
+    border-color: var(--wrong) !important;
+    color: var(--wrong) !important;
+  }
+  .sound-btn { border-color: #b8dfc8 !important; color: #2a7a50 !important; }
+  .sound-btn.active { background: #edfaf3 !important; }
+  .sound-btn.muted { border-color: var(--border) !important; color: var(--muted) !important; background: #fff !important; }
+
+  /* Quiz area */
+  .quiz-container {
+    max-width: 540px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+
+  .question-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 2px solid var(--border);
+    padding: 36px 28px 28px;
+    text-align: center;
+    margin-bottom: 20px;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .question-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .question-char {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 5.5rem;
+    font-weight: 700;
+    color: #2d2d2d;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  .question-hint {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  /* Answer input */
+  .answer-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+  .answer-input {
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1.25rem;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 18px;
+    width: 160px;
+    text-align: center;
+    outline: none;
+    background: #fffdf7;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.1em;
+  }
+  .answer-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(245,200,66,0.2);
+  }
+  .answer-input.correct {
+    border-color: var(--correct);
+    background: #edfaf3;
+    box-shadow: 0 0 0 3px rgba(76,175,125,0.2);
+  }
+  .answer-input.wrong {
+    border-color: var(--wrong);
+    background: #fff0f0;
+    box-shadow: 0 0 0 3px rgba(240,82,82,0.2);
+  }
+
+  .submit-btn {
+    background: var(--gold);
+    color: #5a3e00;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.1s;
+    box-shadow: 0 3px 10px rgba(200,160,60,0.25);
+  }
+  .submit-btn:hover { background: var(--gold-dark); color: #fff; }
+  .submit-btn:active { transform: scale(0.97); }
+
+  /* Feedback */
+  .feedback {
+    min-height: 32px;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-top: 18px;
+    border-radius: 10px;
+    padding: 8px 14px;
+    transition: all 0.2s;
+  }
+  .feedback.correct { color: var(--correct); background: #edfaf3; }
+  .feedback.wrong { color: var(--wrong); background: #fff0f0; }
+
+  /* Next button */
+  .next-btn {
+    display: none;
+    margin: 14px auto 0;
+    background: #fff;
+    border: 2px solid var(--gold);
+    color: #7a5800;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 10px 30px;
+    border-radius: 30px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .next-btn.show { display: inline-block; }
+  .next-btn:hover { background: var(--gold); color: #5a3e00; }
+
+  /* Progress list */
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #7a5800;
+    margin: 28px 0 12px;
+    padding-left: 4px;
+  }
+  .hiragana-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .hira-cell {
+    background: var(--card-bg);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+    padding: 10px 4px 8px;
+    cursor: pointer;
+    transition: all 0.18s;
+    user-select: none;
+  }
+  .hira-cell:hover { border-color: var(--gold); background: #fffde8; }
+  .hira-cell.mastered { border-color: var(--correct); background: #edfaf3; }
+  .hira-cell.failed { border-color: var(--wrong); background: #fff5f5; }
+  .hira-cell.current { border-color: var(--gold-dark); background: #fff5d0; box-shadow: 0 0 0 3px rgba(245,200,66,0.3); }
+  .hira-jp {
+    font-family: 'Noto Sans JP', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    display: block;
+  }
+  .hira-ro {
+    font-size: 0.72rem;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .hira-cell.empty { visibility: hidden; pointer-events: none; }
+  .hira-ro.hidden-ro { visibility: hidden; }
+
+  .toggle-ro-btn {
+    border: 2px solid var(--border);
+    background: #fff;
+    color: #7a5800;
+    font-family: 'Sarabun', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .toggle-ro-btn:hover { border-color: var(--gold); background: #fffde8; }
+  .toggle-ro-btn.active { background: #fff5d0; border-color: var(--gold-dark); color: #5a3e00; }
+
+  /* Streak */
+  .streak-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #fff5d0;
+    border: 1.5px solid var(--gold);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 0.88rem;
+    color: #7a5800;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ฮิรางานะ Quiz</h1>
+  <p>พิมพ์การอ่านโรมาจิของตัวอักษรที่แสดง</p>
+</header>
+
+<div class="score-bar">
+  <div>🎯 ถูก: <span class="score-correct" id="scoreCorrect">0</span></div>
+  <div>❌ ผิด: <span class="score-wrong" id="scoreWrong">0</span></div>
+  <div>🔥 Streak: <span id="streak">0</span></div>
+</div>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('random')">สุ่มทั้งหมด</button>
+  <button class="mode-btn" onclick="setMode('row')">แถวต่อแถว</button>
+  <button class="mode-btn" onclick="setMode('missed')">ที่ผิดบ่อย</button>
+  <button class="mode-btn reset-btn" onclick="resetAll()">🔄 เริ่มใหม่</button>
+  <button class="mode-btn sound-btn active" id="soundToggleBtn" onclick="toggleSound()">🔊 เสียงเปิด</button>
+</div>
+
+<div class="quiz-container">
+  <div class="question-card">
+    <div class="question-label">อ่านว่าอะไร?</div>
+    <div class="question-char" id="questionChar" onclick="speakJapanese(this.textContent)" title="คลิกเพื่อฟังอีกครั้ง" style="cursor:pointer">あ</div>
+    <div class="question-hint">พิมพ์โรมาจิด้านล่าง แล้วกด Enter</div>
+    <div class="answer-row">
+      <input class="answer-input" id="answerInput" type="text" placeholder="..." autocomplete="off" spellcheck="false" />
+      <button class="submit-btn" onclick="checkAnswer()">ตรวจ ✓</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextQuestion()">ถัดไป →</button>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:28px 0 12px;">
+    <div class="section-title" style="margin:0">ตารางฮิรางานะ — คลิกเพื่อฝึกตัวนั้น</div>
+    <button class="toggle-ro-btn" id="toggleRoBtn" onclick="toggleRomaji()">👁 ซ่อนคำอ่าน</button>
+  </div>
+  <div class="hiragana-grid" id="hiraGrid"></div>
+</div>
+
+<script>
+const HIRAGANA = [
+  // row 0: vowels
+  ['あ','a'],['い','i'],['う','u'],['え','e'],['お','o'],
+  // row 1: ka
+  ['か','ka'],['き','ki'],['く','ku'],['け','ke'],['こ','ko'],
+  // row 2: sa
+  ['さ','sa'],['し','shi'],['す','su'],['せ','se'],['そ','so'],
+  // row 3: ta
+  ['た','ta'],['ち','chi'],['つ','tsu'],['て','te'],['と','to'],
+  // row 4: na
+  ['な','na'],['に','ni'],['ぬ','nu'],['ね','ne'],['の','no'],
+  // row 5: ha
+  ['は','ha'],['ひ','hi'],['ふ','fu'],['へ','he'],['ほ','ho'],
+  // row 6: ma
+  ['ま','ma'],['み','mi'],['む','mu'],['め','me'],['も','mo'],
+  // row 7: ya (gaps)
+  ['や','ya'],[null,null],['ゆ','yu'],[null,null],['よ','yo'],
+  // row 8: ra
+  ['ら','ra'],['り','ri'],['る','ru'],['れ','re'],['ろ','ro'],
+  // row 9: wa (gaps)
+  ['わ','wa'],[null,null],[null,null],[null,null],['を','wo'],
+  // row 10: n
+  ['ん','n'],[null,null],[null,null],[null,null],[null,null],
+];
+
+let currentIdx = 0;
+let scoreCorrect = 0;
+let scoreWrong = 0;
+let streak = 0;
+let answered = false;
+let mode = 'random';
+let missedMap = {}; // char -> miss count
+let order = [];
+let orderPos = 0;
+let charStats = {}; // char -> {correct, wrong}
+
+const validChars = HIRAGANA.filter(h => h[0] !== null);
+
+function buildOrder() {
+  if (mode === 'random') {
+    order = shuffle(validChars.map((_,i) => validChars.indexOf(validChars[i])));
+    // Actually just shuffle indices into validChars
+    order = validChars.map((_,i)=>i);
+    shuffle(order);
+  } else if (mode === 'row') {
+    order = validChars.map((_,i)=>i);
+  } else if (mode === 'missed') {
+    const missed = validChars.filter(h => (missedMap[h[0]]||0) > 0);
+    if (missed.length === 0) {
+      order = validChars.map((_,i)=>i);
+    } else {
+      order = missed.map(h => validChars.indexOf(h));
+    }
+    shuffle(order);
+  }
+  orderPos = 0;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+  buildOrder();
+  loadQuestion();
+}
+
+function getCurrentChar() {
+  return validChars[order[orderPos % order.length]];
+}
+
+function loadQuestion() {
+  answered = false;
+  const [char, rom] = getCurrentChar();
+  currentIdx = order[orderPos % order.length];
+  document.getElementById('questionChar').textContent = char;
+  const input = document.getElementById('answerInput');
+  input.value = '';
+  input.className = 'answer-input';
+  input.focus();
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('nextBtn').className = 'next-btn';
+  // speak the character
+  setTimeout(() => speakJapanese(char), 120);
+  renderGrid();
+}
+
+function checkAnswer() {
+  if (answered) return;
+  const [char, rom] = getCurrentChar();
+  const input = document.getElementById('answerInput');
+  const val = input.value.trim().toLowerCase();
+  if (!val) return;
+  answered = true;
+
+  // Accept alternates
+  const alts = {
+    'shi':['si'], 'chi':['ti'], 'tsu':['tu'], 'fu':['hu'], 'wo':['o']
+  };
+  const accept = [rom, ...(alts[rom]||[])];
+
+  if (accept.includes(val)) {
+    input.className = 'answer-input correct';
+    document.getElementById('feedback').textContent = '✅ ถูกต้อง! (' + rom + ')';
+    document.getElementById('feedback').className = 'feedback correct';
+    scoreCorrect++;
+    streak++;
+    if (!charStats[char]) charStats[char]={correct:0,wrong:0};
+    charStats[char].correct++;
+  } else {
+    input.className = 'answer-input wrong';
+    document.getElementById('feedback').textContent = '❌ ผิด! คำตอบที่ถูกคือ: ' + rom;
+    document.getElementById('feedback').className = 'feedback wrong';
+    scoreWrong++;
+    streak = 0;
+    missedMap[char] = (missedMap[char]||0) + 1;
+    if (!charStats[char]) charStats[char]={correct:0,wrong:0};
+    charStats[char].wrong++;
+  }
+
+  document.getElementById('scoreCorrect').textContent = scoreCorrect;
+  document.getElementById('scoreWrong').textContent = scoreWrong;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('nextBtn').className = 'next-btn show';
+  renderGrid();
+}
+
+function nextQuestion() {
+  orderPos++;
+  if (orderPos >= order.length) buildOrder();
+  loadQuestion();
+}
+
+// Build grid
+let showRomaji = true;
+
+function toggleRomaji() {
+  showRomaji = !showRomaji;
+  const btn = document.getElementById('toggleRoBtn');
+  btn.textContent = showRomaji ? '👁 ซ่อนคำอ่าน' : '👁 แสดงคำอ่าน';
+  btn.classList.toggle('active', !showRomaji);
+  document.querySelectorAll('.hira-ro').forEach(el => {
+    el.classList.toggle('hidden-ro', !showRomaji);
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('hiraGrid');
+  grid.innerHTML = '';
+  const currentChar = getCurrentChar()[0];
+  HIRAGANA.forEach(([char,rom]) => {
+    const cell = document.createElement('div');
+    if (!char) { cell.className = 'hira-cell empty'; cell.innerHTML='&nbsp;'; grid.appendChild(cell); return; }
+    const st = charStats[char]||{correct:0,wrong:0};
+    let cls = 'hira-cell';
+    if (char === currentChar) cls += ' current';
+    else if (st.correct > 0 && st.wrong === 0) cls += ' mastered';
+    else if (st.wrong > 0) cls += ' failed';
+    cell.className = cls;
+    const roCls = showRomaji ? 'hira-ro' : 'hira-ro hidden-ro';
+    cell.innerHTML = `<span class="hira-jp">${char}</span><span class="${roCls}">${rom}</span>`;
+    cell.onclick = () => { speakJapanese(char); pickChar(char); };
+    grid.appendChild(cell);
+  });
+}
+
+function pickChar(char) {
+  const idx = validChars.findIndex(h=>h[0]===char);
+  if (idx < 0) return;
+  order = [idx];
+  orderPos = 0;
+  loadQuestion();
+}
+
+function resetAll() {
+  if (!confirm('เริ่มใหม่ทั้งหมด? คะแนนและสถิติจะถูกล้าง')) return;
+  scoreCorrect = 0;
+  scoreWrong = 0;
+  streak = 0;
+  missedMap = {};
+  charStats = {};
+  document.getElementById('scoreCorrect').textContent = 0;
+  document.getElementById('scoreWrong').textContent = 0;
+  document.getElementById('streak').textContent = 0;
+  // reset mode buttons
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.mode-btn').classList.add('active');
+  mode = 'random';
+  buildOrder();
+  loadQuestion();
+}
+
+// ===== SOUND SYSTEM (Web Speech API - Japanese TTS) =====
+let soundEnabled = true;
+let speechReady = false;
+let jaVoice = null;
+
+function initVoice() {
+  const tryFind = () => {
+    const voices = speechSynthesis.getVoices();
+    // prefer ja-JP voice
+    jaVoice = voices.find(v => v.lang === 'ja-JP') ||
+              voices.find(v => v.lang.startsWith('ja')) ||
+              null;
+    speechReady = true;
+  };
+  if (speechSynthesis.getVoices().length) tryFind();
+  speechSynthesis.onvoiceschanged = tryFind;
+}
+
+function speakJapanese(char) {
+  if (!soundEnabled || !speechReady) return;
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(char);
+  utter.lang = 'ja-JP';
+  if (jaVoice) utter.voice = jaVoice;
+  utter.rate = 0.85;
+  utter.pitch = 1.1;
+  speechSynthesis.speak(utter);
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('soundToggleBtn');
+  if (soundEnabled) {
+    btn.textContent = '🔊 เสียงเปิด';
+    btn.classList.remove('muted');
+    btn.classList.add('active');
+  } else {
+    btn.textContent = '🔇 เสียงปิด';
+    btn.classList.add('muted');
+    btn.classList.remove('active');
+  }
+}
+
+// Enter key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (!answered) checkAnswer();
+    else nextQuestion();
+  }
+});
+
+// Init
+initVoice();
+buildOrder();
+loadQuestion();
+</script>
+</body>
+</html>
